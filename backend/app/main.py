@@ -12,6 +12,8 @@ from app.models.complaint import Complaint
 from app.models.change_request import ChangeRequest
 from app.api.v1.complaints import router as complaint_router
 from app.api.v1.change_requests import router as change_request_router
+from app.models.allocation import FairnessRule, AllocationRound, AllocationRecord, WaterDebt
+from app.api.v1.allocations import router as allocation_router
 
 Base.metadata.create_all(bind=engine)
 
@@ -34,6 +36,7 @@ app.include_router(plot_router, prefix="/api/v1")
 app.include_router(water_source_router, prefix="/api/v1")
 app.include_router(complaint_router, prefix="/api/v1")
 app.include_router(change_request_router, prefix="/api/v1")
+app.include_router(allocation_router, prefix="/api/v1")
 
 @app.get("/")
 def home():
