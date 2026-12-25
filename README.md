@@ -122,11 +122,52 @@ Install dependencies:
 pip install -r requirements.txt
 ```
 
-Create a `.env` file inside `backend/` using `.env.example` as a reference.
+Create a `.env` file inside `backend/` from `.env.example`:
 
-Configure your PostgreSQL connection and secret key in the `.env` file.
+**macOS / Linux:**
+```bash
+cp .env.example .env
+```
 
-Create the PostgreSQL database specified in your configuration.
+**Windows (PowerShell / CMD):**
+```cmd
+copy .env.example .env
+```
+
+#### Database Setup (PostgreSQL)
+
+Make sure PostgreSQL is running, then create the database using pgAdmin or `psql`:
+
+```bash
+psql -U postgres
+```
+
+Inside the `psql` prompt:
+
+```sql
+CREATE DATABASE khoor_db;
+\q
+```
+
+Update `DATABASE_URL` in `backend/.env` with your PostgreSQL username, password, and database name:
+
+```env
+DATABASE_URL=postgresql+psycopg://username:password@localhost:5432/khoor_db
+```
+
+#### Generate a Secret Key
+
+Run this command to generate a secure random `SECRET_KEY`:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Paste the generated value into `backend/.env`:
+
+```env
+SECRET_KEY=your-generated-secret-key
+```
 
 Start the backend:
 
