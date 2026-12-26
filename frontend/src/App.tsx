@@ -1,4 +1,4 @@
-
+import { useState, useEffect } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -7,6 +7,8 @@ import {
 } from "react-router-dom";
 
 import type { ReactNode } from "react";
+
+import LoadingScreen from "./components/LoadingScreen";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -21,12 +23,8 @@ interface ProtectedRouteProps {
   allow?: ("farmer" | "coordinator")[];
 }
 
-function ProtectedRoute({
-  children,
-  allow,
-}: ProtectedRouteProps) {
+function ProtectedRoute({ children, allow }: ProtectedRouteProps) {
   const role = localStorage.getItem("role");
-
   const accessToken = localStorage.getItem("access_token");
 
   const isLoggedIn =
@@ -50,20 +48,28 @@ function ProtectedRoute({
 }
 
 export default function App() {
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setLoading(false);
+    }, 5000);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (loading) {
+    return <LoadingScreen />;
+  }
+
   return (
     <BrowserRouter>
       <Routes>
-        {/* Default route */}
-        <Route
-          path="/"
-          element={<Navigate to="/login" replace />}
-        />
+        <Route path="/" element={<Navigate to="/login" replace />} />
 
-        {/* Public routes */}
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-        {/* Farmer routes */}
         <Route
           path="/dashboard"
           element={
@@ -91,7 +97,6 @@ export default function App() {
           }
         />
 
-        {/* Coordinator routes */}
         <Route
           path="/coordinator"
           element={
@@ -110,7 +115,6 @@ export default function App() {
           }
         />
 
-        {/* Unknown routes */}
         <Route
           path="*"
           element={<Navigate to="/" replace />}

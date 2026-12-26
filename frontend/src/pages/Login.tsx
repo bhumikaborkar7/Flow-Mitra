@@ -1,11 +1,8 @@
+
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../api/axios";
 
-// Temporary coordinator bypass, until Module 1 adds a real role field and
-// a coordinator-specific login endpoint on the backend. Remove this block
-// once that lands and replace it with a real role check from the API
-// response (e.g. response.data.farmer.role === "coordinator").
 const COORDINATOR_PHONE = "coordinator";
 const COORDINATOR_PASSWORD = "password123";
 
@@ -29,17 +26,18 @@ export default function Login() {
       localStorage.setItem("role", "coordinator");
       localStorage.setItem(
         "farmer",
-        JSON.stringify({ full_name: "Coordinator", village: "All Villages" })
+        JSON.stringify({
+          full_name: "Coordinator",
+          village: "All Villages",
+        })
       );
-      // No real backend session for the coordinator yet, so we don't set
-      // access_token here. Coordinator-only API calls must stay on
-      // endpoints that don't require get_current_farmer (see Module 4's
-      // /schedule/generate and /schedule/water-source/{id}).
+
       navigate("/coordinator");
       return;
     }
 
     setLoading(true);
+
     try {
       const response = await api.post("/farmers/login", {
         phone_number: phone,
@@ -60,24 +58,39 @@ export default function Login() {
 
   return (
     <div className="auth-page">
-      <form className="auth-card" onSubmit={handleSubmit}>
-        <h1>Welcome Back 🌾</h1>
-        <p>Login to your FlowMitra account</p>
+      <div className="auth-wrapper">
+        <h1 className="auth-brand">FlowMitra</h1>
 
-        <input placeholder="Phone Number" value={phone}
-          onChange={(e) => setPhone(e.target.value)} required />
+        <form className="auth-card" onSubmit={handleSubmit}>
+          <h1>Welcome Back 🌾</h1>
+          <p>Login to your FlowMitra account</p>
 
-        <input type="password" placeholder="Password" value={password}
-          onChange={(e) => setPassword(e.target.value)} required />
+          <input
+            placeholder="Phone Number"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            required
+          />
 
-        {error && <p className="error">{error}</p>}
+          <input
+            type="password"
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
 
-        <button type="submit" disabled={loading}>
-          {loading ? "Logging in..." : "Login"}
-        </button>
+          {error && <p className="error">{error}</p>}
 
-        <p>New to FlowMitra? <Link to="/register">Register</Link></p>
-      </form>
+          <button type="submit" disabled={loading}>
+            {loading ? "Logging in..." : "Login"}
+          </button>
+
+          <p>
+            New to FlowMitra? <Link to="/register">Register</Link>
+          </p>
+        </form>
+      </div>
     </div>
   );
 }

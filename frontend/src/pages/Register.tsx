@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../api/axios";
@@ -33,28 +34,55 @@ export default function Register() {
 
   return (
     <div className="auth-page">
-      <form className="auth-card" onSubmit={handleSubmit}>
-        <h1>Join FlowMitra 🌱</h1>
-        <p>Create your farmer account</p>
+      <div className="auth-wrapper">
+        <h1 className="auth-brand">FlowMitra</h1>
 
-        <input name="full_name" placeholder="Full Name"
-          value={form.full_name} onChange={handleChange} required />
+        <form className="auth-card register-card" onSubmit={handleSubmit}>
+          <h1>Join FlowMitra 🌱</h1>
+          <p>Create your farmer account</p>
 
-        <input name="phone_number" placeholder="Phone Number"
-          value={form.phone_number} onChange={handleChange} required />
+          <input
+            name="full_name"
+            placeholder="Full Name"
+            value={form.full_name}
+            onChange={handleChange}
+            required
+          />
 
-        <input name="village" placeholder="Village"
-          value={form.village} onChange={handleChange} required />
+          <input
+            name="phone_number"
+            placeholder="Phone Number"
+            value={form.phone_number}
+            onChange={handleChange}
+            required
+          />
 
-        <input name="password" type="password" placeholder="Password"
-          value={form.password} onChange={handleChange} required />
+          <input
+            name="village"
+            placeholder="Village"
+            value={form.village}
+            onChange={handleChange}
+            required
+          />
 
-        {error && <p className="error">{error}</p>}
+          <input
+            name="password"
+            type="password"
+            placeholder="Password"
+            value={form.password}
+            onChange={handleChange}
+            required
+          />
 
-        <button type="submit">Create Account</button>
+          {error && <p className="error">{error}</p>}
 
-        <p>Already registered? <Link to="/login">Login</Link></p>
-      </form>
+          <button type="submit">Create Account</button>
+
+          <p>
+            Already registered? <Link to="/login">Login</Link>
+          </p>
+        </form>
+      </div>
     </div>
   );
 }
