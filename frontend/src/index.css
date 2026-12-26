@@ -27,19 +27,7 @@ body {
   min-height: 100vh;
   font-family: 'DM Sans', sans-serif;
   color: var(--text);
-  background: #f3f6ed;
-}
-
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    linear-gradient(rgba(244,248,237,.94),rgba(244,248,237,.94)),
-    url("https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2000&q=85")
-    center / cover no-repeat;
+  background: #f5f8f4;
 }
 
 button, input, select, textarea {
@@ -212,6 +200,12 @@ a {
 
 
 /* FARMER DASHBOARD */
+
+.dashboard-page {
+  width: 100%;
+  min-height: calc(100vh - 76px);
+  background: #f5f8f4;
+}
 
 .dashboard {
   width: 100%;
@@ -517,14 +511,7 @@ a {
 
 /* SHARED PAGES */
 
-.fm-page {
-  min-height: calc(100vh - 78px);
-  padding: 43px 25px 75px;
-  background:
-    linear-gradient(rgba(244,248,239,.91),rgba(244,248,239,.93)),
-    url("https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2000&q=85")
-    center / cover fixed;
-}
+/* .fm-page is now defined once, in src/styles/person4.css, to avoid conflicting rules. */
 
 .fm-container {
   width: 100%;

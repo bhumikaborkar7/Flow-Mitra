@@ -127,7 +127,7 @@ export default function AllocationFairness() {
   return (
     <>
     <Navbar />
-    <div style={{ maxWidth: 1100, margin: "0 auto", padding: "24px", fontFamily: "system-ui, sans-serif" }}>
+    <main style={{ maxWidth: 1100, margin: "0 auto", padding: "24px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
         <div>
           <h1 style={{ margin: 0 }}>Water Allocation & Fairness Engine</h1>
@@ -187,11 +187,11 @@ export default function AllocationFairness() {
       </div>
 
       <div style={{ display: "flex", gap: 12, marginBottom: 20 }}>
-        <button onClick={handleRunAllocation} disabled={loading} style={{ padding: "10px 18px", background: "#0f766e", color: "#fff", border: "none", borderRadius: 6, cursor: "pointer", fontWeight: 600 }}>
+        <button className="fm-btn" onClick={handleRunAllocation} disabled={loading}>
           {loading ? "Running..." : "Run / Reallocate Water"}
         </button>
-        <button onClick={handleRunSimulation} disabled={loading} style={{ padding: "10px 18px", background: "#1d4ed8", color: "#fff", border: "none", borderRadius: 6, cursor: "pointer", fontWeight: 600 }}>
-          Run What-If Simulation (Equal vs. JalSetu)
+        <button className="fm-btn fm-btn-secondary" onClick={handleRunSimulation} disabled={loading}>
+          Run What-If Simulation (Equal vs. FlowMitra)
         </button>
       </div>
 
@@ -235,7 +235,7 @@ export default function AllocationFairness() {
       {/* Chart 2: What-If Simulation Comparison */}
       {scenarios.length > 0 && (
         <div style={{ padding: 18, border: "1px solid #e2e8f0", borderRadius: 10 }}>
-          <h2 style={{ marginTop: 0 }}>What-If Simulation: Equal Sharing vs. JalSetu</h2>
+          <h2 style={{ marginTop: 0 }}>What-If Simulation: Equal Sharing vs. FlowMitra</h2>
           <p style={{ fontSize: 13, color: "#475569" }}>
             Comparing critical-crop satisfaction (%) and overall satisfaction (%) as available water changes.
           </p>
@@ -251,20 +251,20 @@ export default function AllocationFairness() {
                   <div style={{ height: 8, background: "#e2e8f0", borderRadius: 4, marginBottom: 4 }}>
                     <div style={{ width: `${s.equal_critical_satisfaction_percent}%`, height: "100%", background: "#94a3b8", borderRadius: 4 }} />
                   </div>
-                  <div>JalSetu: {s.jalsetu_critical_satisfaction_percent}%</div>
+                  <div>FlowMitra: {s.jalsetu_critical_satisfaction_percent}%</div>
                   <div style={{ height: 8, background: "#e2e8f0", borderRadius: 4 }}>
                     <div style={{ width: `${s.jalsetu_critical_satisfaction_percent}%`, height: "100%", background: "#0d9488", borderRadius: 4 }} />
                   </div>
                 </div>
                 <div style={{ fontSize: 12, color: "#475569", marginTop: 8 }}>
-                  Avg Satisfaction: Equal {s.equal_avg_satisfaction_percent}% vs JalSetu {s.jalsetu_avg_satisfaction_percent}%
+                  Avg Satisfaction: Equal {s.equal_avg_satisfaction_percent}% vs FlowMitra {s.jalsetu_avg_satisfaction_percent}%
                 </div>
               </div>
             ))}
           </div>
         </div>
       )}
-    </div>
+    </main>
     </>
   );
 }

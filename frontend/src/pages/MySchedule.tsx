@@ -96,8 +96,22 @@ export default function MySchedule() {
       else if (transcript.includes("listen") || transcript.includes("read")) { if (turns.length) speakTurn(turns[0]); else notify("There are no irrigation turns to read."); }
       else if (transcript.includes("change")) setShowChangeForm(true);
     };
-    recognition.onerror = () => { setListening(false); notify("Voice recognition stopped or could not hear clearly.", "error"); };
-    recognition.onend = () => setListening(false); recognition.start();
+    recognition.onerror = (event: any) => {
+      setListening(false);
+      const reason = event?.error;
+      console.error("Speech recognition error:", reason);
+      const messages: Record<string, string> = {
+        "not-allowed": "Microphone access is blocked. Please allow microphone permission for this site in your browser settings and try again.",
+        "service-not-allowed": "Microphone access is blocked. Please allow microphone permission for this site and try again.",
+        "no-speech": "No speech was detected. Click the button and start speaking immediately.",
+        "audio-capture": "No microphone was found. Please connect a microphone and try again.",
+        "network": "A network error occurred. Voice recognition needs an active internet connection.",
+        "aborted": "Voice recognition was stopped before it could hear anything.",
+      };
+      notify(messages[reason] || `Voice recognition stopped (${reason || "unknown reason"}).`, "error");
+    };
+    recognition.onend = () => setListening(false);
+    recognition.start();
   };
 
   const scheduledCount = turns.filter((t) => t.status === "published" || t.status === "scheduled").length;

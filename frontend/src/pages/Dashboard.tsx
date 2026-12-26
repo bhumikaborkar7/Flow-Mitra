@@ -242,6 +242,7 @@ const [requestForm, setRequestForm] = useState({
   return (
     <>
       <Navbar />
+      <div className="dashboard-page">
       <div className="dashboard">
       <h1>Welcome, {farmer.full_name}!</h1>
       <p>{farmer.village}</p>
@@ -627,6 +628,7 @@ const [requestForm, setRequestForm] = useState({
     </div>
   ))
 )}
+      </div>
       </div>
     </>
   );
