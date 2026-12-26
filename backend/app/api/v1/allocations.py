@@ -1,3 +1,5 @@
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from typing import Dict, List
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -23,10 +25,14 @@ from app.schemas.allocation import (
     WhatIfRequest,
     WhatIfResponse,
 )
+from app.services.schedule_draft_service import create_draft_schedule
 from app.services.allocation_engine import (
     run_jalsetu_allocation,
     run_what_if_simulation,
 )
+from app.services.crop_engine import analyze_field
+from app.services.crop_data import get_crop_profile
+from app.services.weather_service import get_weather_forecast
 
 router = APIRouter(prefix="/allocations", tags=["Water Allocation & Fairness"])
 
@@ -46,17 +52,42 @@ def _get_or_create_rules(db: Session, water_source_id: int) -> FairnessRule:
 
 
 def _load_plots_for_source(db: Session, source: WaterSource) -> List[PlotDemandInput]:
-    """Load plots in the same village as the water source with default demand/criticality."""
+    """Build allocation inputs only from real farmer/plot rows in PostgreSQL.
+
+    Crop demand and criticality are calculated from crop, sowing date, last
+    irrigation date, area and one shared weather response. No sample farmer IDs
+    or client-supplied plot IDs are used by the real allocation endpoint.
+    """
     rows = (
         db.query(Plot, Farmer)
         .join(Farmer, Plot.farmer_id == Farmer.farmer_id)
         .filter(Plot.village == source.village)
         .all()
     )
+    if not rows:
+        return []
+
+    weather = get_weather_forecast()
     inputs: List[PlotDemandInput] = []
+    today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+
     for plot, farmer in rows:
-        # Default heuristic if Module 2 demand/criticality is not passed explicitly
-        est_demand = round(plot.area_acres * 4000.0, 2)
+        last_irrigation = plot.last_irrigation_date or plot.sowing_date
+        analysis = analyze_field(
+            farmer_id=str(farmer.farmer_id),
+            crop_type=plot.crop_type,
+            sowing_date=plot.sowing_date.isoformat(),
+            last_irrigation_date=last_irrigation.isoformat(),
+            land_area_acres=plot.area_acres,
+            weather_override=weather,
+            today=today,
+        )
+        profile = get_crop_profile(plot.crop_type)
+        days_since_irrigation = max(1, (today - last_irrigation).days)
+        irrigation_gap = min(days_since_irrigation, profile["ideal_irrigation_gap_days"])
+        daily_demand = analysis["water_demand"]["adjusted_demand_liters"]
+        demand_litres = round(daily_demand * irrigation_gap, 2)
+
         inputs.append(
             PlotDemandInput(
                 farmer_id=farmer.farmer_id,
@@ -65,8 +96,8 @@ def _load_plots_for_source(db: Session, source: WaterSource) -> List[PlotDemandI
                 plot_name=plot.plot_name,
                 area_acres=plot.area_acres,
                 crop_type=plot.crop_type,
-                demand_litres=est_demand,
-                criticality_score=0.5,
+                demand_litres=demand_litres,
+                criticality_score=round(analysis["criticality_score"] / 100.0, 4),
             )
         )
     return inputs
@@ -113,21 +144,28 @@ def run_allocation(payload: AllocationRunRequest, db: Session = Depends(get_db))
         if payload.available_water_litres is not None
         else source.available_water_litres
     )
-    plots = payload.plot_demands or _load_plots_for_source(db, source)
+    # Real allocation always uses PostgreSQL farmer/plot records. The optional
+    # plot_demands payload is retained for backward compatibility in the schema,
+    # but is deliberately not trusted for persisted allocation runs.
+    try:
+        plots = _load_plots_for_source(db, source)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid crop data for a registered plot: {exc}") from exc
     if not plots:
         raise HTTPException(status_code=400, detail="No plots found for this water source")
 
     rule_row = _get_or_create_rules(db, source.source_id)
     rules = FairnessRuleBase.model_validate(rule_row, from_attributes=True)
-
     debt_rows = (
         db.query(WaterDebt)
         .filter(WaterDebt.water_source_id == source.source_id)
         .all()
     )
     debts_by_plot: Dict[int, float] = {d.plot_id: d.debt_litres for d in debt_rows}
-
     records = run_jalsetu_allocation(plots, available, debts_by_plot, rules)
+
+    # Persist the coordinator's latest supply entry together with this round.
+    source.available_water_litres = available
 
     round_row = AllocationRound(
         water_source_id=source.source_id,
@@ -137,14 +175,11 @@ def run_allocation(payload: AllocationRunRequest, db: Session = Depends(get_db))
         trigger_reason=payload.trigger_reason,
     )
     db.add(round_row)
-    db.commit()
-    db.refresh(round_row)
+    db.flush()  # get round_id without committing the allocation separately
 
     debt_map = {d.plot_id: d for d in debt_rows}
-    saved_records: List[AllocationRecordResponse] = []
-
     for rec in records:
-        db_rec = AllocationRecord(
+        db.add(AllocationRecord(
             round_id=round_row.round_id,
             farmer_id=rec.farmer_id,
             plot_id=rec.plot_id,
@@ -157,24 +192,60 @@ def run_allocation(payload: AllocationRunRequest, db: Session = Depends(get_db))
             debt_after_litres=rec.debt_after_litres,
             priority_score=rec.priority_score,
             explanation=rec.explanation,
-        )
-        db.add(db_rec)
-
+        ))
         if rec.plot_id in debt_map:
             debt_map[rec.plot_id].debt_litres = rec.debt_after_litres
         else:
-            db.add(
-                WaterDebt(
-                    farmer_id=rec.farmer_id,
-                    plot_id=rec.plot_id,
-                    water_source_id=source.source_id,
-                    debt_litres=rec.debt_after_litres,
-                )
-            )
-        saved_records.append(rec)
+            db.add(WaterDebt(
+                farmer_id=rec.farmer_id,
+                plot_id=rec.plot_id,
+                water_source_id=source.source_id,
+                debt_litres=rec.debt_after_litres,
+            ))
 
+    db.flush()  # make allocation_records queryable before draft generation
+    try:
+        schedule_rows, unscheduled = create_draft_schedule(
+            db,
+            round_id=round_row.round_id,
+            water_source=source,
+            turn_date=payload.schedule_date or datetime.now(ZoneInfo("Asia/Kolkata")).date(),
+            day_start_time=payload.schedule_day_start_time,
+            day_end_time=payload.schedule_day_end_time,
+            canal_capacity_litres_per_hour=payload.canal_capacity_litres_per_hour,
+        )
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     db.commit()
+    db.refresh(round_row)
 
+    response_records = []
+    for rec in records:
+        farmer = db.query(Farmer).filter(Farmer.farmer_id == rec.farmer_id).first()
+        plot = db.query(Plot).filter(Plot.plot_id == rec.plot_id).first()
+        response_records.append(AllocationRecordResponse(
+            farmer_id=rec.farmer_id,
+            farmer_name=farmer.full_name if farmer else None,
+            plot_id=rec.plot_id,
+            plot_name=plot.plot_name if plot else None,
+            demand_litres=rec.demand_litres,
+            criticality_score=rec.criticality_score,
+            debt_before_litres=rec.debt_before_litres,
+            min_share_litres=rec.min_share_litres,
+            priority_share_litres=rec.priority_share_litres,
+            allocated_litres=rec.allocated_litres,
+            debt_after_litres=rec.debt_after_litres,
+            priority_score=rec.priority_score,
+            satisfaction_percent=round(
+                (rec.allocated_litres / rec.demand_litres * 100.0)
+                if rec.demand_litres > 0 else 100.0, 1
+            ),
+            explanation=rec.explanation,
+        ))
+
+    # Existing AllocationRoundResponse remains compatible; schedule status is
+    # also available from GET /schedule/round/{round_id} for coordinator review.
     return AllocationRoundResponse(
         round_id=round_row.round_id,
         water_source_id=round_row.water_source_id,
@@ -183,7 +254,9 @@ def run_allocation(payload: AllocationRunRequest, db: Session = Depends(get_db))
         total_allocated_litres=round_row.total_allocated_litres,
         trigger_reason=round_row.trigger_reason,
         created_at=round_row.created_at,
-        records=saved_records,
+        records=response_records,
+        generated_schedule_count=len(schedule_rows),
+        unscheduled_plot_count=len(unscheduled),
     )
 
 

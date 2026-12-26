@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import api from "../api/axios";
+import Navbar from "../components/Navbar";
 
 interface PlotDemandInput {
   farmer_id: number;
@@ -55,6 +55,10 @@ export default function AllocationFairness() {
   const [criticalityWeight, setCriticalityWeight] = useState<number>(0.6);
   const [debtWeight, setDebtWeight] = useState<number>(0.4);
   const [smallFarmerBonus, setSmallFarmerBonus] = useState<boolean>(true);
+  const [scheduleDate, setScheduleDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [scheduleStart, setScheduleStart] = useState("06:00");
+  const [scheduleEnd, setScheduleEnd] = useState("18:00");
+  const [canalCapacity, setCanalCapacity] = useState(1500);
 
   const [records, setRecords] = useState<AllocationRecord[]>([]);
   const [scenarios, setScenarios] = useState<SimulationScenario[]>([]);
@@ -78,10 +82,14 @@ export default function AllocationFairness() {
         water_source_id: waterSourceId,
         available_water_litres: availableWater,
         trigger_reason: "manual_reallocation",
-        plot_demands: SAMPLE_PLOTS,
+        // The backend loads real farmers and plots from PostgreSQL.
+        schedule_date: scheduleDate,
+        schedule_day_start_time: scheduleStart,
+        schedule_day_end_time: scheduleEnd,
+        canal_capacity_litres_per_hour: canalCapacity,
       });
       setRecords(res.data.records || []);
-      setStatusMsg(`Allocation Round #${res.data.round_id} completed.`);
+      setStatusMsg(`Allocation Round #${res.data.round_id} completed. ${res.data.generated_schedule_count ?? 0} draft turn(s) generated automatically; ${res.data.unscheduled_plot_count ?? 0} plot(s) could not fit in the selected window. Ask the coordinator to review and publish the draft.`);
     } catch {
       setStatusMsg("Could not reach backend; please ensure the FastAPI server and water source exist.");
     } finally {
@@ -117,17 +125,20 @@ export default function AllocationFairness() {
   const maxDemand = Math.max(...records.map((r) => r.demand_litres), 1);
 
   return (
+    <>
+    <Navbar />
     <div style={{ maxWidth: 1100, margin: "0 auto", padding: "24px", fontFamily: "system-ui, sans-serif" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
         <div>
           <h1 style={{ margin: 0 }}>Water Allocation & Fairness Engine</h1>
           <p style={{ margin: "4px 0 0", color: "#555" }}>
-            Module 3: Priority-based allocation, water debt tracking, explainability & What-If simulation
+            Module 3: Live allocation from PostgreSQL farmer/plot records, water debt tracking, explainability & What-If simulation
           </p>
         </div>
-        <Link to="/dashboard" style={{ padding: "8px 14px", background: "#eef2ff", borderRadius: 6, textDecoration: "none", color: "#1e40af" }}>
-          Back to Dashboard
-        </Link>
+      </div>
+
+      <div style={{ padding: 12, marginBottom: 16, background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 8, color: "#1e40af" }}>
+        Real allocation uses registered farmers and plots stored in PostgreSQL. The separate What-If simulation uses illustrative sample data and does not save those sample records.
       </div>
 
       {/* Controls & Fairness Rules */}
@@ -155,6 +166,23 @@ export default function AllocationFairness() {
         <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 18 }}>
           <input type="checkbox" checked={smallFarmerBonus} onChange={(e) => setSmallFarmerBonus(e.target.checked)} />
           <span style={{ fontSize: 13, fontWeight: 600 }}>Small Farmer Equity Bonus</span>
+        </label>
+        <label>
+          <div style={{ fontSize: 13, fontWeight: 600 }}>Schedule Date</div>
+          <input type="date" value={scheduleDate} onChange={(e) => setScheduleDate(e.target.value)} style={{ width: "100%", padding: 6, marginTop: 4 }} />
+        </label>
+        <label>
+          <div style={{ fontSize: 13, fontWeight: 600 }}>Irrigation Window Start</div>
+          <input type="time" value={scheduleStart} onChange={(e) => setScheduleStart(e.target.value)} style={{ width: "100%", padding: 6, marginTop: 4 }} />
+        </label>
+        <label>
+          <div style={{ fontSize: 13, fontWeight: 600 }}>Irrigation Window End</div>
+          <input type="time" value={scheduleEnd} onChange={(e) => setScheduleEnd(e.target.value)} style={{ width: "100%", padding: 6, marginTop: 4 }} />
+        </label>
+        <label>
+          <div style={{ fontSize: 13, fontWeight: 600 }}>Canal Delivery Rate (L/hour)</div>
+          <input type="number" min={1} value={canalCapacity} onChange={(e) => setCanalCapacity(Number(e.target.value))} style={{ width: "100%", padding: 6, marginTop: 4 }} />
+          <small style={{ color: "#64748b" }}>Coordinator-entered prototype value; use the known delivery rate.</small>
         </label>
       </div>
 
@@ -237,5 +265,6 @@ export default function AllocationFairness() {
         </div>
       )}
     </div>
+    </>
   );
 }

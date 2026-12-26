@@ -556,3 +556,12 @@ To test protected endpoints:
 ---
 
 **Documentation maintained as part of FlowMitra — Module 1: Farmer Management and Data.**
+
+## Automatic schedule generation and coordinator approval
+
+- `POST /api/v1/allocations/run` now creates the allocation round and a **draft** irrigation schedule in the same backend workflow. Optional scheduling inputs: `schedule_date` (`YYYY-MM-DD`), `schedule_day_start_time`, `schedule_day_end_time`, and `canal_capacity_litres_per_hour`. Defaults: current India date, `06:00`–`18:00`, and `1500` L/hour.
+- `GET /api/v1/schedule/round/{round_id}` returns the generated draft for coordinator review.
+- `POST /api/v1/schedule/round/{round_id}/publish` approves and publishes the draft. A conflicting already-published/confirmed schedule causes HTTP 409 instead of silently overwriting it.
+- `GET /api/v1/schedule/my-turns` returns only published/confirmed/completed/missed turns; drafts remain hidden from farmers.
+
+The delivery rate is a coordinator-provided prototype input, not a live canal sensor measurement. Coordinator-only endpoints are not yet protected by a backend coordinator role in this prototype; do not expose this API publicly without adding server-side role authorization.

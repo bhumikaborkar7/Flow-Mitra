@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import List, Optional
 from pydantic import BaseModel, Field
 
@@ -42,6 +42,11 @@ class AllocationRunRequest(BaseModel):
     trigger_reason: str = "manual_allocation"
     available_water_litres: Optional[float] = Field(None, ge=0.0)
     plot_demands: Optional[List[PlotDemandInput]] = None
+    # Scheduling settings used to create a draft automatically after allocation.
+    schedule_date: Optional[date] = None
+    schedule_day_start_time: str = "06:00"
+    schedule_day_end_time: str = "18:00"
+    canal_capacity_litres_per_hour: float = Field(1500.0, gt=0)
 
 
 class AllocationRecordResponse(BaseModel):
@@ -74,6 +79,8 @@ class AllocationRoundResponse(BaseModel):
     trigger_reason: str
     created_at: Optional[datetime] = None
     records: List[AllocationRecordResponse] = []
+    generated_schedule_count: Optional[int] = None
+    unscheduled_plot_count: Optional[int] = None
 
     class Config:
         from_attributes = True

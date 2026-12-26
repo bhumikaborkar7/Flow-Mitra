@@ -77,6 +77,8 @@ FlowMitra/
 
 ## ⚙️ Getting Started
 
+The repository is organized into `backend/` and `frontend/`. The complete setup steps below assume PostgreSQL is already installed and running.
+
 ### Prerequisites
 
 - Python 3.12+

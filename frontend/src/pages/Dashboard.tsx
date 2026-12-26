@@ -2,9 +2,16 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
+import Navbar from "../components/Navbar";
 
 export default function Dashboard() {
   const navigate = useNavigate();
+
+  const logout = () => {
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("farmer");
+    navigate("/login");
+  };
 
   const farmer = JSON.parse(localStorage.getItem("farmer") || "{}");
 
@@ -227,19 +234,10 @@ const [requestForm, setRequestForm] = useState({
   }
 };
 
-  const logout = () => {
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("farmer");
-    navigate("/login");
-  };
-
   return (
-    <div className="dashboard">
-      <header>
-        <h2>FlowMitra 🌱</h2>
-        <button onClick={logout}>Logout</button>
-      </header>
-
+    <>
+      <Navbar />
+      <div className="dashboard">
       <h1>Welcome, {farmer.full_name}!</h1>
       <p>{farmer.village}</p>
 
@@ -540,6 +538,7 @@ const [requestForm, setRequestForm] = useState({
     <p>Status: {item.status}</p>
   </div>
 ))}
-    </div>
+      </div>
+    </>
   );
 }

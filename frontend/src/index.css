@@ -320,3 +320,54 @@ button:disabled {
     padding: 25px;
   }
 }
+/* --- Append this block to src/index.css (Module 4: Navbar) --- */
+
+.app-navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 24px;
+  background: #0f766e;
+  color: #fff;
+}
+
+.app-navbar-brand {
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.app-navbar-links {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  justify-content: center;
+}
+
+.app-navbar-link {
+  color: #e6fffa;
+  text-decoration: none;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.app-navbar-link.active,
+.app-navbar-link:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.app-navbar-logout {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.app-navbar-logout:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
