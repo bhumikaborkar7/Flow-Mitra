@@ -1572,3 +1572,24 @@ main:not(.fm-page) tr:hover td {
     transform: translateX(45px);
   }
 }
+.dashboard-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 39px 0 17px;
+  color: #236e46;
+}
+
+.dashboard-section-heading h2 {
+  margin: 0;
+  color: #194a31;
+  font: 800 23px 'Outfit', sans-serif;
+}
+
+.dashboard .stats .fm-stat-card {
+  min-height: 116px;
+}
+/* Spacing below dashboard action buttons */
+.dashboard > button {
+  margin-bottom: 16px;
+}

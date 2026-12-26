@@ -1,4 +1,9 @@
-
+import {
+  Sprout,
+  Droplets,
+  MessageCircle,
+  CalendarClock,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
@@ -242,22 +247,55 @@ const [requestForm, setRequestForm] = useState({
       <p>{farmer.village}</p>
 
       <div className="stats">
-        <div><h2>{plots.length}</h2><p>My Plots</p></div>
-        <div><h2>{sources.length}</h2><p>Water Sources</p></div>
-        <div><h2>{complaints.length}</h2><p>Complaints</p></div>
-        <div><h2>{requests.length}</h2><p>Change Requests</p></div>
-      </div>
+  <div className="fm-stat-card">
+    <div className="fm-stat-icon"><Sprout size={23} /></div>
+    <div>
+      <strong>{plots.length}</strong>
+      <span>My Plots</span>
+    </div>
+  </div>
 
-      <h2>My Plots</h2>
+  <div className="fm-stat-card">
+    <div className="fm-stat-icon"><Droplets size={23} /></div>
+    <div>
+      <strong>{sources.length}</strong>
+      <span>Water Sources</span>
+    </div>
+  </div>
 
-      <button onClick={() => setShowPlotForm(!showPlotForm)}>
-        {showPlotForm ? "Cancel" : "+ Add Plot"}
-      </button>
+  <div className="fm-stat-card">
+    <div className="fm-stat-icon"><MessageCircle size={23} /></div>
+    <div>
+      <strong>{complaints.length}</strong>
+      <span>Complaints</span>
+    </div>
+  </div>
+
+  <div className="fm-stat-card">
+    <div className="fm-stat-icon"><CalendarClock size={23} /></div>
+    <div>
+      <strong>{requests.length}</strong>
+      <span>Change Requests</span>
+    </div>
+  </div>
+</div>
+
+      <div className="dashboard-section-heading">
+  <Sprout size={21} />
+  <h2>My Plots</h2>
+</div>
+
+      <button
+  className={`fm-btn ${showPlotForm ? "fm-btn-secondary" : ""}`}
+  onClick={() => setShowPlotForm(!showPlotForm)}
+>
+  {showPlotForm ? "Cancel" : "+ Add Plot"}
+</button>
 
       {message && <p>{message}</p>}
 
       {showPlotForm && (
-        <form onSubmit={addPlot} className="item">
+        <form onSubmit={addPlot} className="item fm-panel">
           <h3>Add New Plot</h3>
 
           <label>Plot Name</label>
@@ -314,27 +352,43 @@ const [requestForm, setRequestForm] = useState({
             onChange={handlePlotChange}
           />
 
-          <button type="submit" disabled={loading}>
-            {loading ? "Adding..." : "Save Plot"}
-          </button>
+          <button
+  type="submit"
+  className="fm-btn"
+  disabled={loading}
+>
+  {loading ? "Adding..." : "Save Plot"}
+</button>
         </form>
       )}
 
-      {plots.map((plot) => (
-        <div className="item" key={plot.plot_id}>
-          <strong>{plot.plot_name}</strong>
-          <p>{plot.crop_type} · {plot.area_acres} acres</p>
-        </div>
-      ))}
+      {plots.length === 0 ? (
+  <div className="item">
+    <p>No plots added yet. Add your first plot to get started!</p>
+  </div>
+) : (
+  plots.map((plot) => (
+    <div className="item" key={plot.plot_id}>
+      <strong>{plot.plot_name}</strong>
+      <p>{plot.crop_type} · {plot.area_acres} acres</p>
+    </div>
+  ))
+)}
 
-      <h2>Community Water Sources</h2>
+      <div className="dashboard-section-heading">
+  <Droplets size={21} />
+  <h2>Community Water Sources</h2>
+</div>
 
-<button onClick={() => setShowSourceForm(!showSourceForm)}>
+<button
+  className={`fm-btn ${showSourceForm ? "fm-btn-secondary" : ""}`}
+  onClick={() => setShowSourceForm(!showSourceForm)}
+>
   {showSourceForm ? "Cancel" : "+ Add Water Source"}
 </button>
 
 {showSourceForm && (
-  <form onSubmit={addWaterSource} className="item">
+  <form onSubmit={addWaterSource} className="item fm-panel">
     <h3>Register Water Source</h3>
 
     <label>Source Name</label>
@@ -387,29 +441,40 @@ const [requestForm, setRequestForm] = useState({
       required
     />
 
-    <button type="submit" disabled={loading}>
+    <button type="submit" className="fm-btn" disabled={loading}>
       {loading ? "Saving..." : "Save Water Source"}
     </button>
   </form>
 )}
 
-{sources.map((source) => (
-        <div className="item" key={source.source_id}>
-          <strong>{source.source_name}</strong>
-          <p>
-            {source.source_type} · {source.available_water_litres} litres available
-          </p>
+{sources.length === 0 ? (
+  <div className="item">
+    <p>No water sources added yet. Add your first water source to get started!</p>
+  </div>
+) : (
+  sources.map((source) => (
+    <div className="item" key={source.source_id}>
+      <strong>{source.source_name}</strong>
+      <p>
+        {source.source_type} · {source.available_water_litres} litres available
+      </p>
         </div>
-      ))}
+      )))}
 
-      <h2>My Complaints</h2>
+      <div className="dashboard-section-heading">
+  <MessageCircle size={21} />
+  <h2>My Complaints</h2>
+</div>
 
-<button onClick={() => setShowComplaintForm(!showComplaintForm)}>
+<button
+  className={`fm-btn ${showComplaintForm ? "fm-btn-secondary" : ""}`}
+  onClick={() => setShowComplaintForm(!showComplaintForm)}
+  >
   {showComplaintForm ? "Cancel" : "+ Submit Complaint"}
 </button>
 
 {showComplaintForm && (
-  <form onSubmit={addComplaint} className="item">
+  <form onSubmit={addComplaint} className="item fm-panel">
     <h3>Report an Issue</h3>
 
     <label>Complaint Category</label>
@@ -441,28 +506,43 @@ const [requestForm, setRequestForm] = useState({
       required
     />
 
-    <button type="submit" disabled={loading}>
+    <button type="submit" className="fm-btn" disabled={loading}>
       {loading ? "Submitting..." : "Submit Complaint"}
     </button>
   </form>
 )}
 
-{complaints.map((item) => (
-  <div className="item" key={item.complaint_id}>
-    <strong>{item.category}</strong>
-    <p>{item.description}</p>
-    <p>Status: {item.status}</p>
+{complaints.length === 0 ? (
+  <div className="item">
+    <p>
+      No complaints submitted yet. Facing an issue with your water
+      supply? You can report it here!
+    </p>
   </div>
-))}
+) : (
+  complaints.map((item) => (
+    <div className="item" key={item.complaint_id}>
+      <strong>{item.category}</strong>
+      <p>{item.description}</p>
+      <p>Status: {item.status}</p>
+    </div>
+  ))
+)}
 
-      <h2>My Change Requests</h2>
+      <div className="dashboard-section-heading">
+  <CalendarClock size={21} />
+  <h2>My Change Requests</h2>
+</div>
 
-<button onClick={() => setShowRequestForm(!showRequestForm)}>
+<button
+  className={`fm-btn ${showRequestForm ? "fm-btn-secondary" : ""}`}
+  onClick={() => setShowRequestForm(!showRequestForm)}
+>
   {showRequestForm ? "Cancel" : "+ Request Schedule Change"}
 </button>
 
 {showRequestForm && (
-  <form onSubmit={addChangeRequest} className="item">
+  <form onSubmit={addChangeRequest} className="item fm-panel">
     <h3>Request a Change</h3>
 
     <label>Select Plot (optional)</label>
@@ -525,19 +605,28 @@ const [requestForm, setRequestForm] = useState({
       required
     />
 
-    <button type="submit" disabled={loading}>
+    <button type="submit" className="fm-btn" disabled={loading}>
       {loading ? "Submitting..." : "Submit Request"}
     </button>
   </form>
 )}
 
-{requests.map((item) => (
-  <div className="item" key={item.request_id}>
-    <strong>{item.request_type}</strong>
-    <p>{item.description}</p>
-    <p>Status: {item.status}</p>
+{requests.length === 0 ? (
+  <div className="item">
+    <p>
+      No change requests yet. Need to modify your irrigation
+      schedule? Submit a request here!
+    </p>
   </div>
-))}
+) : (
+  requests.map((item) => (
+    <div className="item" key={item.request_id}>
+      <strong>{item.request_type}</strong>
+      <p>{item.description}</p>
+      <p>Status: {item.status}</p>
+    </div>
+  ))
+)}
       </div>
     </>
   );
