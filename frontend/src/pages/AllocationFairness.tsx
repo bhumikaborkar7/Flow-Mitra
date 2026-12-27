@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { Droplets, Globe, Moon, Sprout, Sun } from "lucide-react";
+import { useState } from "react";
+import { Droplets, Sprout } from "lucide-react";
 import api from "../api/axios";
-import { type Lang, TRANSLATIONS } from "../i18n/translations";
+import Navbar from "../components/Navbar";
+import { useLang } from "../i18n/useLang";
+import { TRANSLATIONS } from "../i18n/translations";
+import "../styles/person4.css";
 import "./AllocationFairness.css";
 
 interface PlotDemandInput {
@@ -50,12 +52,7 @@ const SAMPLE_PLOTS: PlotDemandInput[] = [
 ];
 
 export default function AllocationFairness() {
-  const [theme, setTheme] = useState<"light" | "dark">(
-    () => (localStorage.getItem("theme") as "light" | "dark") || "light"
-  );
-  const [lang, setLang] = useState<Lang>(
-    () => (localStorage.getItem("lang") as Lang) || "en"
-  );
+  const lang = useLang();
 
   const [waterSourceId, setWaterSourceId] = useState<number>(1);
   const [availableWater, setAvailableWater] = useState<number>(13000);
@@ -70,24 +67,6 @@ export default function AllocationFairness() {
   const [loading, setLoading] = useState<boolean>(false);
 
   const t = TRANSLATIONS[lang];
-
-  useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem("theme", theme);
-  }, [theme]);
-
-  useEffect(() => {
-    localStorage.setItem("lang", lang);
-  }, [lang]);
-
-  useEffect(() => {
-    const syncLang = () => {
-      const saved = (localStorage.getItem("lang") as Lang) || "en";
-      setLang(saved);
-    };
-    window.addEventListener("langchange", syncLang);
-    return () => window.removeEventListener("langchange", syncLang);
-  }, []);
 
   const handleRunAllocation = async () => {
     setLoading(true);
@@ -145,70 +124,28 @@ export default function AllocationFairness() {
   const maxDemand = Math.max(...records.map((r) => r.demand_litres), 1);
 
   return (
-    <div className="alloc-page" style={{ padding: "20px 16px 48px" }}>
-      <div className="live-bg">
-        <div className="live-orb live-orb-1" />
-        <div className="live-orb live-orb-2" />
-      </div>
-
-      <div style={{ maxWidth: 1120, margin: "0 auto" }}>
-        {/* Floating Pill Navbar */}
-        <nav className="pill-nav" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 20px", marginBottom: 28, flexWrap: "wrap", gap: 12 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ width: 36, height: 36, borderRadius: "50%", background: "var(--accent)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Sprout size={20} />
-            </div>
+    <>
+      <Navbar />
+      <main className="fm-page alloc-page">
+        <div className="fm-container">
+          {/* Hero Banner */}
+          <div className="fm-page-heading">
             <div>
-              <div style={{ fontWeight: 700, fontSize: 16 }}>{t.brand}</div>
-              <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{t.subtitle}</div>
+              <div className="fm-eyebrow"><Sprout size={15} /> {t.subtitle}</div>
+              <h1 className="fm-page-title">{t.heroTitle}</h1>
+              <p className="fm-page-subtitle">{t.heroDesc}</p>
+            </div>
+            <div className="fm-stat-card" style={{ minWidth: 220 }}>
+              <div className="fm-stat-icon"><Droplets size={22} /></div>
+              <div>
+                <strong>{availableWater.toLocaleString()} {t.litres}</strong>
+                <span>{t.availableWater}</span>
+              </div>
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 12px", borderRadius: 999, background: "var(--accent-soft)" }}>
-              <Globe size={15} />
-              <select
-                value={lang}
-                onChange={(e) => setLang(e.target.value as Lang)}
-                style={{ background: "transparent", border: "none", color: "var(--text-primary)", fontWeight: 600, fontSize: 13, cursor: "pointer", outline: "none" }}
-              >
-                <option value="en" style={{ color: "#000" }}>English</option>
-                <option value="hi" style={{ color: "#000" }}>हिन्दी</option>
-                <option value="mr" style={{ color: "#000" }}>मराठी</option>
-              </select>
-            </div>
-
-            <button
-              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-              aria-label="Toggle theme"
-              style={{ width: 36, height: 36, borderRadius: "50%", border: "1px solid var(--border-color)", background: "var(--bg-surface-solid)", color: "var(--text-primary)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}
-            >
-              {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
-            </button>
-
-            <Link to="/dashboard" style={{ padding: "8px 16px", borderRadius: 999, background: "var(--accent)", color: "#fff", textDecoration: "none", fontWeight: 600, fontSize: 13 }}>
-              {t.backDashboard}
-            </Link>
-          </div>
-        </nav>
-
-        {/* Hero Banner */}
-        <div className="glass-card" style={{ padding: "28px 28px", marginBottom: 24, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 20 }}>
-          <div style={{ maxWidth: 640 }}>
-            <h1 style={{ margin: "0 0 8px", fontSize: "clamp(1.6rem, 3vw, 2.3rem)", lineHeight: 1.15 }}>{t.heroTitle}</h1>
-            <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: 15, lineHeight: 1.5 }}>{t.heroDesc}</p>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 20px", borderRadius: 16, background: "var(--accent-soft)" }}>
-            <Droplets size={28} color="var(--accent)" />
-            <div>
-              <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>{t.availableWater}</div>
-              <div style={{ fontSize: 22, fontWeight: 800 }}>{availableWater.toLocaleString()} {t.litres}</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Controls */}
-        <div className="glass-card" style={{ padding: 22, marginBottom: 24 }}>
+          {/* Controls */}
+          <div className="fm-panel" style={{ marginBottom: 24 }}>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16, marginBottom: 18 }}>
             <label>
               <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-secondary)" }}>{t.waterSourceId}</div>
@@ -247,14 +184,14 @@ export default function AllocationFairness() {
         </div>
 
         {statusMsg && (
-          <div className="glass-card" style={{ padding: "12px 18px", marginBottom: 20, background: "var(--accent-soft)", fontWeight: 600 }}>
+          <div className="fm-alert" role="status">
             {statusMsg}
           </div>
         )}
 
         {/* Water Distribution Chart */}
         {records.length > 0 && (
-          <div className="glass-card" style={{ padding: 24, marginBottom: 24 }}>
+          <div className="fm-panel" style={{ marginBottom: 24 }}>
             <h2 style={{ marginTop: 0 }}>{t.distributionTitle}</h2>
             <div style={{ display: "flex", gap: 18, fontSize: 13, marginBottom: 16, flexWrap: "wrap" }}>
               <span><span style={{ display: "inline-block", width: 12, height: 12, background: "#94a3b8", borderRadius: 3, marginRight: 6 }} />{t.demand}</span>
@@ -285,7 +222,7 @@ export default function AllocationFairness() {
 
         {/* What-If Simulation */}
         {scenarios.length > 0 && (
-          <div className="glass-card" style={{ padding: 24 }}>
+          <div className="fm-panel">
             <h2 style={{ marginTop: 0 }}>{t.simulationTitle}</h2>
             <p style={{ fontSize: 14, color: "var(--text-secondary)", marginBottom: 18 }}>{t.simulationDesc}</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 16 }}>
@@ -313,7 +250,8 @@ export default function AllocationFairness() {
             </div>
           </div>
         )}
-      </div>
-    </div>
+        </div>
+      </main>
+    </>
   );
 }
