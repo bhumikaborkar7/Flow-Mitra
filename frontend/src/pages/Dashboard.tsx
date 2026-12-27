@@ -5,19 +5,14 @@ import {
   CalendarClock,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
 import Navbar from "../components/Navbar";
+import { useLang, transliterateText } from "../i18n/useLang";
+import { PAGE_TEXT } from "../i18n/translations";
 
 export default function Dashboard() {
-  const navigate = useNavigate();
-
-  const logout = () => {
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("farmer");
-    navigate("/login");
-  };
-
+  const lang = useLang();
+  const pt = PAGE_TEXT[lang];
   const farmer = JSON.parse(localStorage.getItem("farmer") || "{}");
 
   const [plots, setPlots] = useState<any[]>([]);
@@ -244,15 +239,15 @@ const [requestForm, setRequestForm] = useState({
       <Navbar />
       <div className="dashboard-page">
       <div className="dashboard">
-      <h1>Welcome, {farmer.full_name}!</h1>
-      <p>{farmer.village}</p>
+      <h1>{pt.welcome}, {transliterateText(farmer.full_name, lang)}!</h1>
+      <p>{transliterateText(farmer.village, lang)}</p>
 
       <div className="stats">
   <div className="fm-stat-card">
     <div className="fm-stat-icon"><Sprout size={23} /></div>
     <div>
       <strong>{plots.length}</strong>
-      <span>My Plots</span>
+      <span>{pt.myPlots}</span>
     </div>
   </div>
 
@@ -260,7 +255,7 @@ const [requestForm, setRequestForm] = useState({
     <div className="fm-stat-icon"><Droplets size={23} /></div>
     <div>
       <strong>{sources.length}</strong>
-      <span>Water Sources</span>
+      <span>{pt.waterSources}</span>
     </div>
   </div>
 
@@ -268,7 +263,7 @@ const [requestForm, setRequestForm] = useState({
     <div className="fm-stat-icon"><MessageCircle size={23} /></div>
     <div>
       <strong>{complaints.length}</strong>
-      <span>Complaints</span>
+      <span>{pt.complaints}</span>
     </div>
   </div>
 
@@ -276,21 +271,21 @@ const [requestForm, setRequestForm] = useState({
     <div className="fm-stat-icon"><CalendarClock size={23} /></div>
     <div>
       <strong>{requests.length}</strong>
-      <span>Change Requests</span>
+      <span>{pt.changeRequests}</span>
     </div>
   </div>
 </div>
 
       <div className="dashboard-section-heading">
   <Sprout size={21} />
-  <h2>My Plots</h2>
+  <h2>{pt.myPlots}</h2>
 </div>
 
       <button
   className={`fm-btn ${showPlotForm ? "fm-btn-secondary" : ""}`}
   onClick={() => setShowPlotForm(!showPlotForm)}
 >
-  {showPlotForm ? "Cancel" : "+ Add Plot"}
+  {showPlotForm ? pt.cancel : pt.addPlot}
 </button>
 
       {message && <p>{message}</p>}
@@ -378,14 +373,14 @@ const [requestForm, setRequestForm] = useState({
 
       <div className="dashboard-section-heading">
   <Droplets size={21} />
-  <h2>Community Water Sources</h2>
+  <h2>{pt.communityWaterSources}</h2>
 </div>
 
 <button
   className={`fm-btn ${showSourceForm ? "fm-btn-secondary" : ""}`}
   onClick={() => setShowSourceForm(!showSourceForm)}
 >
-  {showSourceForm ? "Cancel" : "+ Add Water Source"}
+  {showSourceForm ? pt.cancel : pt.addWaterSource}
 </button>
 
 {showSourceForm && (
@@ -450,7 +445,7 @@ const [requestForm, setRequestForm] = useState({
 
 {sources.length === 0 ? (
   <div className="item">
-    <p>No water sources added yet. Add your first water source to get started!</p>
+    <p>{pt.noWaterSources}</p>
   </div>
 ) : (
   sources.map((source) => (
@@ -464,14 +459,14 @@ const [requestForm, setRequestForm] = useState({
 
       <div className="dashboard-section-heading">
   <MessageCircle size={21} />
-  <h2>My Complaints</h2>
+  <h2>{pt.myComplaints}</h2>
 </div>
 
 <button
   className={`fm-btn ${showComplaintForm ? "fm-btn-secondary" : ""}`}
   onClick={() => setShowComplaintForm(!showComplaintForm)}
   >
-  {showComplaintForm ? "Cancel" : "+ Submit Complaint"}
+  {showComplaintForm ? pt.cancel : pt.submitComplaint}
 </button>
 
 {showComplaintForm && (
@@ -516,8 +511,7 @@ const [requestForm, setRequestForm] = useState({
 {complaints.length === 0 ? (
   <div className="item">
     <p>
-      No complaints submitted yet. Facing an issue with your water
-      supply? You can report it here!
+      {pt.noComplaints}
     </p>
   </div>
 ) : (
@@ -532,14 +526,14 @@ const [requestForm, setRequestForm] = useState({
 
       <div className="dashboard-section-heading">
   <CalendarClock size={21} />
-  <h2>My Change Requests</h2>
+  <h2>{pt.myChangeRequests}</h2>
 </div>
 
 <button
   className={`fm-btn ${showRequestForm ? "fm-btn-secondary" : ""}`}
   onClick={() => setShowRequestForm(!showRequestForm)}
 >
-  {showRequestForm ? "Cancel" : "+ Request Schedule Change"}
+  {showRequestForm ? pt.cancel : pt.requestScheduleChange}
 </button>
 
 {showRequestForm && (
@@ -615,8 +609,7 @@ const [requestForm, setRequestForm] = useState({
 {requests.length === 0 ? (
   <div className="item">
     <p>
-      No change requests yet. Need to modify your irrigation
-      schedule? Submit a request here!
+      {pt.noChangeRequests}
     </p>
   </div>
 ) : (

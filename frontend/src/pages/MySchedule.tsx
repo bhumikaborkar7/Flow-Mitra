@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Volume2, Mic, CheckCircle2, AlertTriangle, CalendarClock, Droplets, Clock3, ListChecks, Sprout, RefreshCw, CalendarDays } from "lucide-react";
 import api from "../api/axios";
 import Navbar from "../components/Navbar";
+import { useLang } from "../i18n/useLang";
+import { PAGE_TEXT } from "../i18n/translations";
 import "../styles/person4.css";
 
 interface Turn {
@@ -22,6 +24,8 @@ interface Turn {
 interface FarmerSession { farmer_id?: number; full_name?: string; village?: string; }
 
 export default function MySchedule() {
+  const lang = useLang();
+  const pt = PAGE_TEXT[lang];
   let farmer: FarmerSession = {};
   try { farmer = JSON.parse(localStorage.getItem("farmer") || "{}"); } catch { farmer = {}; }
 
@@ -125,22 +129,22 @@ export default function MySchedule() {
       <main className="fm-page"><div className="fm-container">
         <div className="fm-page-heading">
           <div>
-            <div className="fm-eyebrow"><Sprout size={15} /> FARMER IRRIGATION PORTAL</div>
-            <h1 className="fm-page-title">Your water, your schedule.</h1>
-            <p className="fm-page-subtitle">Welcome{farmer.full_name ? `, ${farmer.full_name}` : " back"}. Keep track of your shared water turns and manage your irrigation plans.</p>
+            <div className="fm-eyebrow"><Sprout size={15} /> {pt.farmerPortalBadge}</div>
+            <h1 className="fm-page-title">{pt.scheduleTitle}</h1>
+            <p className="fm-page-subtitle">{pt.scheduleSub}</p>
           </div>
           <div className="fm-actions">
-            <button className="fm-btn fm-btn-secondary" onClick={handleVoiceCommand}><Mic size={16} /> {listening ? "Listening…" : "Voice assistant"}</button>
-            <button className="fm-btn" onClick={() => setShowChangeForm((v) => !v)}><CalendarDays size={16} /> Request a change</button>
+            <button className="fm-btn fm-btn-secondary" onClick={handleVoiceCommand}><Mic size={16} /> {listening ? "Listening…" : pt.voiceAssistant}</button>
+            <button className="fm-btn" onClick={() => setShowChangeForm((v) => !v)}><CalendarDays size={16} /> {pt.requestChange}</button>
           </div>
         </div>
 
         {message && <div className={`fm-alert ${messageType === "error" ? "error" : ""}`} role="status">{messageType === "error" ? <AlertTriangle size={17} /> : <CheckCircle2 size={17} />}{message}</div>}
 
         <section className="fm-stats">
-          <div className="fm-stat-card"><div className="fm-stat-icon"><ListChecks size={21} /></div><div><strong>{turns.length}</strong><span>Total irrigation turns</span></div></div>
-          <div className="fm-stat-card"><div className="fm-stat-icon"><Clock3 size={21} /></div><div><strong>{scheduledCount}</strong><span>Awaiting confirmation</span></div></div>
-          <div className="fm-stat-card"><div className="fm-stat-icon"><Droplets size={21} /></div><div><strong>{Math.round(totalLitres).toLocaleString()} L</strong><span>Total allocated water · {confirmedCount} confirmed</span></div></div>
+          <div className="fm-stat-card"><div className="fm-stat-icon"><ListChecks size={21} /></div><div><strong>{turns.length}</strong><span>{pt.totalTurns}</span></div></div>
+          <div className="fm-stat-card"><div className="fm-stat-icon"><Clock3 size={21} /></div><div><strong>{scheduledCount}</strong><span>{pt.awaitingConfirm}</span></div></div>
+          <div className="fm-stat-card"><div className="fm-stat-icon"><Droplets size={21} /></div><div><strong>{Math.round(totalLitres).toLocaleString()} L</strong><span>{pt.totalAllocated} · {confirmedCount} confirmed</span></div></div>
         </section>
 
         {showChangeForm && <form className="fm-panel" onSubmit={handleChangeRequest}>
@@ -154,11 +158,11 @@ export default function MySchedule() {
         </form>}
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, margin: "28px 0 13px" }}>
-          <div><h2 className="fm-panel-title" style={{ fontSize: 20 }}>Upcoming & previous turns</h2><p className="fm-panel-description" style={{ margin: "5px 0 0" }}>Your assigned irrigation slots and water allocation.</p></div>
-          <button className="fm-btn fm-btn-secondary" onClick={fetchTurns} disabled={loading}><RefreshCw size={15} /> Refresh</button>
+          <div><h2 className="fm-panel-title" style={{ fontSize: 20 }}>{pt.upcomingTurns}</h2><p className="fm-panel-description" style={{ margin: "5px 0 0" }}>{pt.upcomingTurnsSub}</p></div>
+          <button className="fm-btn fm-btn-secondary" onClick={fetchTurns} disabled={loading}><RefreshCw size={15} /> {pt.loadProposals}</button>
         </div>
 
-        {loading ? <div className="fm-empty"><div className="fm-empty-icon"><RefreshCw size={25} /></div><h3>Loading your schedule</h3><p>Fetching your latest irrigation turns…</p></div> : turns.length === 0 ? <div className="fm-empty"><div className="fm-empty-icon"><CalendarClock size={27} /></div><h3>No irrigation turns scheduled yet</h3><p>Your coordinator is preparing the schedule. Your assigned time, plot and water share will appear here after it is reviewed and published.</p></div> : (
+        {loading ? <div className="fm-empty"><div className="fm-empty-icon"><RefreshCw size={25} /></div><h3>Loading your schedule</h3><p>Fetching your latest irrigation turns…</p></div> : turns.length === 0 ? <div className="fm-empty"><div className="fm-empty-icon"><CalendarClock size={27} /></div><h3>{pt.noTurnsTitle}</h3><p>{pt.noTurnsSub}</p></div> : (
           <div className="fm-turn-list">{turns.map((turn) => <article className="fm-turn-card" key={turn.turn_id}>
             <div className="fm-card-top"><div>
               <span className={`fm-status ${statusClass(turn.status)}`}>{turn.status}</span>

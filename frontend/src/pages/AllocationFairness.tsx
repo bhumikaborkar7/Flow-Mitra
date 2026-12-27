@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Droplets, Globe, Moon, Sprout, Sun } from "lucide-react";
 import api from "../api/axios";
-import Navbar from "../components/Navbar";
+import { type Lang, TRANSLATIONS } from "../i18n/translations";
+import "./AllocationFairness.css";
 
 interface PlotDemandInput {
   farmer_id: number;
@@ -37,8 +40,6 @@ interface SimulationScenario {
   jalsetu_avg_satisfaction_percent: number;
   equal_critical_satisfaction_percent: number;
   jalsetu_critical_satisfaction_percent: number;
-  equal_gini_index: number;
-  jalsetu_gini_index: number;
 }
 
 const SAMPLE_PLOTS: PlotDemandInput[] = [
@@ -49,21 +50,44 @@ const SAMPLE_PLOTS: PlotDemandInput[] = [
 ];
 
 export default function AllocationFairness() {
+  const [theme, setTheme] = useState<"light" | "dark">(
+    () => (localStorage.getItem("theme") as "light" | "dark") || "light"
+  );
+  const [lang, setLang] = useState<Lang>(
+    () => (localStorage.getItem("lang") as Lang) || "en"
+  );
+
   const [waterSourceId, setWaterSourceId] = useState<number>(1);
   const [availableWater, setAvailableWater] = useState<number>(13000);
   const [minSharePercent, setMinSharePercent] = useState<number>(30);
   const [criticalityWeight, setCriticalityWeight] = useState<number>(0.6);
   const [debtWeight, setDebtWeight] = useState<number>(0.4);
   const [smallFarmerBonus, setSmallFarmerBonus] = useState<boolean>(true);
-  const [scheduleDate, setScheduleDate] = useState(new Date().toLocaleDateString("en-CA"));
-  const [scheduleStart, setScheduleStart] = useState("06:00");
-  const [scheduleEnd, setScheduleEnd] = useState("18:00");
-  const [canalCapacity, setCanalCapacity] = useState(1500);
 
   const [records, setRecords] = useState<AllocationRecord[]>([]);
   const [scenarios, setScenarios] = useState<SimulationScenario[]>([]);
   const [statusMsg, setStatusMsg] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
+
+  const t = TRANSLATIONS[lang];
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("theme", theme);
+  }, [theme]);
+
+  useEffect(() => {
+    localStorage.setItem("lang", lang);
+  }, [lang]);
+
+  useEffect(() => {
+    const syncLang = () => {
+      const saved = (localStorage.getItem("lang") as Lang) || "en";
+      setLang(saved);
+    };
+    window.addEventListener("langchange", syncLang);
+    return () => window.removeEventListener("langchange", syncLang);
+  }, []);
 
   const handleRunAllocation = async () => {
     setLoading(true);
@@ -82,14 +106,10 @@ export default function AllocationFairness() {
         water_source_id: waterSourceId,
         available_water_litres: availableWater,
         trigger_reason: "manual_reallocation",
-        // The backend loads real farmers and plots from PostgreSQL.
-        schedule_date: scheduleDate,
-        schedule_day_start_time: scheduleStart,
-        schedule_day_end_time: scheduleEnd,
-        canal_capacity_litres_per_hour: canalCapacity,
+        plot_demands: SAMPLE_PLOTS,
       });
       setRecords(res.data.records || []);
-      setStatusMsg(`Allocation Round #${res.data.round_id} completed. ${res.data.generated_schedule_count ?? 0} draft turn(s) generated automatically; ${res.data.unscheduled_plot_count ?? 0} plot(s) could not fit in the selected window. Ask the coordinator to review and publish the draft.`);
+      setStatusMsg(`Allocation Round #${res.data.round_id} completed.`);
     } catch {
       setStatusMsg("Could not reach backend; please ensure the FastAPI server and water source exist.");
     } finally {
@@ -125,146 +145,175 @@ export default function AllocationFairness() {
   const maxDemand = Math.max(...records.map((r) => r.demand_litres), 1);
 
   return (
-    <>
-    <Navbar />
-    <main style={{ maxWidth: 1100, margin: "0 auto", padding: "24px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-        <div>
-          <h1 style={{ margin: 0 }}>Water Allocation & Fairness Engine</h1>
-          <p style={{ margin: "4px 0 0", color: "#555" }}>
-            Module 3: Live allocation from PostgreSQL farmer/plot records, water debt tracking, explainability & What-If simulation
-          </p>
-        </div>
+    <div className="alloc-page" style={{ padding: "20px 16px 48px" }}>
+      <div className="live-bg">
+        <div className="live-orb live-orb-1" />
+        <div className="live-orb live-orb-2" />
       </div>
 
-      <div style={{ padding: 12, marginBottom: 16, background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 8, color: "#1e40af" }}>
-        Real allocation uses registered farmers and plots stored in PostgreSQL. The separate What-If simulation uses illustrative sample data and does not save those sample records.
-      </div>
-
-      {/* Controls & Fairness Rules */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16, padding: 16, background: "#f8fafc", borderRadius: 10, border: "1px solid #e2e8f0", marginBottom: 20 }}>
-        <label>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>Water Source ID</div>
-          <input type="number" value={waterSourceId} onChange={(e) => setWaterSourceId(Number(e.target.value))} style={{ width: "100%", padding: 6, marginTop: 4 }} />
-        </label>
-        <label>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>Available Water (Litres)</div>
-          <input type="number" value={availableWater} onChange={(e) => setAvailableWater(Number(e.target.value))} style={{ width: "100%", padding: 6, marginTop: 4 }} />
-        </label>
-        <label>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>Min Share Floor (%)</div>
-          <input type="number" min={0} max={100} value={minSharePercent} onChange={(e) => setMinSharePercent(Number(e.target.value))} style={{ width: "100%", padding: 6, marginTop: 4 }} />
-        </label>
-        <label>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>Criticality Weight (0–1)</div>
-          <input type="number" step={0.1} min={0} max={1} value={criticalityWeight} onChange={(e) => setCriticalityWeight(Number(e.target.value))} style={{ width: "100%", padding: 6, marginTop: 4 }} />
-        </label>
-        <label>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>Water Debt Weight (0–1)</div>
-          <input type="number" step={0.1} min={0} max={1} value={debtWeight} onChange={(e) => setDebtWeight(Number(e.target.value))} style={{ width: "100%", padding: 6, marginTop: 4 }} />
-        </label>
-        <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 18 }}>
-          <input type="checkbox" checked={smallFarmerBonus} onChange={(e) => setSmallFarmerBonus(e.target.checked)} />
-          <span style={{ fontSize: 13, fontWeight: 600 }}>Small Farmer Equity Bonus</span>
-        </label>
-        <label>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>Schedule Date</div>
-          <input type="date" value={scheduleDate} onChange={(e) => setScheduleDate(e.target.value)} style={{ width: "100%", padding: 6, marginTop: 4 }} />
-        </label>
-        <label>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>Irrigation Window Start</div>
-          <input type="time" value={scheduleStart} onChange={(e) => setScheduleStart(e.target.value)} style={{ width: "100%", padding: 6, marginTop: 4 }} />
-        </label>
-        <label>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>Irrigation Window End</div>
-          <input type="time" value={scheduleEnd} onChange={(e) => setScheduleEnd(e.target.value)} style={{ width: "100%", padding: 6, marginTop: 4 }} />
-        </label>
-        <label>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>Canal Delivery Rate (L/hour)</div>
-          <input type="number" min={1} value={canalCapacity} onChange={(e) => setCanalCapacity(Number(e.target.value))} style={{ width: "100%", padding: 6, marginTop: 4 }} />
-          <small style={{ color: "#64748b" }}>Coordinator-entered prototype value; use the known delivery rate.</small>
-        </label>
-      </div>
-
-      <div style={{ display: "flex", gap: 12, marginBottom: 20 }}>
-        <button className="fm-btn" onClick={handleRunAllocation} disabled={loading}>
-          {loading ? "Running..." : "Run / Reallocate Water"}
-        </button>
-        <button className="fm-btn fm-btn-secondary" onClick={handleRunSimulation} disabled={loading}>
-          Run What-If Simulation (Equal vs. FlowMitra)
-        </button>
-      </div>
-
-      {statusMsg && (
-        <div style={{ padding: 12, background: "#ecfdf5", border: "1px solid #a7f3d0", borderRadius: 6, marginBottom: 20, color: "#065f46" }}>
-          {statusMsg}
-        </div>
-      )}
-
-      {/* Chart 1: Water Distribution Among Farmers */}
-      {records.length > 0 && (
-        <div style={{ marginBottom: 28, padding: 18, border: "1px solid #e2e8f0", borderRadius: 10 }}>
-          <h2 style={{ marginTop: 0 }}>Water Distribution Among Farmers</h2>
-          <div style={{ display: "flex", gap: 16, fontSize: 13, marginBottom: 12 }}>
-            <span><span style={{ display: "inline-block", width: 12, height: 12, background: "#cbd5e1", marginRight: 6 }} />Demand</span>
-            <span><span style={{ display: "inline-block", width: 12, height: 12, background: "#0d9488", marginRight: 6 }} />Min Share</span>
-            <span><span style={{ display: "inline-block", width: 12, height: 12, background: "#2563eb", marginRight: 6 }} />Priority Share</span>
+      <div style={{ maxWidth: 1120, margin: "0 auto" }}>
+        {/* Floating Pill Navbar */}
+        <nav className="pill-nav" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 20px", marginBottom: 28, flexWrap: "wrap", gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ width: 36, height: 36, borderRadius: "50%", background: "var(--accent)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Sprout size={20} />
+            </div>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 16 }}>{t.brand}</div>
+              <div style={{ fontSize: 11, color: "var(--text-secondary)" }}>{t.subtitle}</div>
+            </div>
           </div>
-          {records.map((r) => {
-            const demandW = (r.demand_litres / maxDemand) * 100;
-            const minW = (r.min_share_litres / maxDemand) * 100;
-            const prioW = (r.priority_share_litres / maxDemand) * 100;
-            return (
-              <div key={r.plot_id} style={{ marginBottom: 14 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
-                  <span>{r.farmer_name || `Farmer #${r.farmer_id}`} — {r.plot_name || `Plot #${r.plot_id}`}</span>
-                  <span>{r.allocated_litres.toLocaleString()} L / {r.demand_litres.toLocaleString()} L ({r.satisfaction_percent}%)</span>
-                </div>
-                <div style={{ position: "relative", height: 22, background: "#f1f5f9", borderRadius: 4, overflow: "hidden" }}>
-                  <div style={{ position: "absolute", width: `${demandW}%`, height: "100%", background: "#cbd5e1" }} />
-                  <div style={{ position: "absolute", width: `${minW}%`, height: "100%", background: "#0d9488" }} />
-                  <div style={{ position: "absolute", left: `${minW}%`, width: `${prioW}%`, height: "100%", background: "#2563eb" }} />
-                </div>
-                <div style={{ fontSize: 12, color: "#475569", marginTop: 4 }}>{r.explanation}</div>
-              </div>
-            );
-          })}
-        </div>
-      )}
 
-      {/* Chart 2: What-If Simulation Comparison */}
-      {scenarios.length > 0 && (
-        <div style={{ padding: 18, border: "1px solid #e2e8f0", borderRadius: 10 }}>
-          <h2 style={{ marginTop: 0 }}>What-If Simulation: Equal Sharing vs. FlowMitra</h2>
-          <p style={{ fontSize: 13, color: "#475569" }}>
-            Comparing critical-crop satisfaction (%) and overall satisfaction (%) as available water changes.
-          </p>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
-            {scenarios.map((s) => (
-              <div key={s.available_water_litres} style={{ padding: 14, background: "#f8fafc", borderRadius: 8, border: "1px solid #e2e8f0" }}>
-                <div style={{ fontWeight: 700, marginBottom: 8 }}>
-                  Supply: {s.available_water_litres.toLocaleString()} L
-                </div>
-                <div style={{ fontSize: 12, marginBottom: 6 }}>
-                  <strong>Critical Crops Satisfaction:</strong>
-                  <div>Equal: {s.equal_critical_satisfaction_percent}%</div>
-                  <div style={{ height: 8, background: "#e2e8f0", borderRadius: 4, marginBottom: 4 }}>
-                    <div style={{ width: `${s.equal_critical_satisfaction_percent}%`, height: "100%", background: "#94a3b8", borderRadius: 4 }} />
-                  </div>
-                  <div>FlowMitra: {s.jalsetu_critical_satisfaction_percent}%</div>
-                  <div style={{ height: 8, background: "#e2e8f0", borderRadius: 4 }}>
-                    <div style={{ width: `${s.jalsetu_critical_satisfaction_percent}%`, height: "100%", background: "#0d9488", borderRadius: 4 }} />
-                  </div>
-                </div>
-                <div style={{ fontSize: 12, color: "#475569", marginTop: 8 }}>
-                  Avg Satisfaction: Equal {s.equal_avg_satisfaction_percent}% vs FlowMitra {s.jalsetu_avg_satisfaction_percent}%
-                </div>
-              </div>
-            ))}
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 12px", borderRadius: 999, background: "var(--accent-soft)" }}>
+              <Globe size={15} />
+              <select
+                value={lang}
+                onChange={(e) => setLang(e.target.value as Lang)}
+                style={{ background: "transparent", border: "none", color: "var(--text-primary)", fontWeight: 600, fontSize: 13, cursor: "pointer", outline: "none" }}
+              >
+                <option value="en" style={{ color: "#000" }}>English</option>
+                <option value="hi" style={{ color: "#000" }}>हिन्दी</option>
+                <option value="mr" style={{ color: "#000" }}>मराठी</option>
+              </select>
+            </div>
+
+            <button
+              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+              aria-label="Toggle theme"
+              style={{ width: 36, height: 36, borderRadius: "50%", border: "1px solid var(--border-color)", background: "var(--bg-surface-solid)", color: "var(--text-primary)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}
+            >
+              {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
+            </button>
+
+            <Link to="/dashboard" style={{ padding: "8px 16px", borderRadius: 999, background: "var(--accent)", color: "#fff", textDecoration: "none", fontWeight: 600, fontSize: 13 }}>
+              {t.backDashboard}
+            </Link>
+          </div>
+        </nav>
+
+        {/* Hero Banner */}
+        <div className="glass-card" style={{ padding: "28px 28px", marginBottom: 24, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 20 }}>
+          <div style={{ maxWidth: 640 }}>
+            <h1 style={{ margin: "0 0 8px", fontSize: "clamp(1.6rem, 3vw, 2.3rem)", lineHeight: 1.15 }}>{t.heroTitle}</h1>
+            <p style={{ margin: 0, color: "var(--text-secondary)", fontSize: 15, lineHeight: 1.5 }}>{t.heroDesc}</p>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 20px", borderRadius: 16, background: "var(--accent-soft)" }}>
+            <Droplets size={28} color="var(--accent)" />
+            <div>
+              <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>{t.availableWater}</div>
+              <div style={{ fontSize: 22, fontWeight: 800 }}>{availableWater.toLocaleString()} {t.litres}</div>
+            </div>
           </div>
         </div>
-      )}
-    </main>
-    </>
+
+        {/* Controls */}
+        <div className="glass-card" style={{ padding: 22, marginBottom: 24 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16, marginBottom: 18 }}>
+            <label>
+              <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-secondary)" }}>{t.waterSourceId}</div>
+              <input type="number" value={waterSourceId} onChange={(e) => setWaterSourceId(Number(e.target.value))} style={{ width: "100%", padding: "10px 12px", marginTop: 6, borderRadius: 10, border: "1px solid var(--border-color)", background: "var(--bg-surface-solid)", color: "var(--text-primary)", fontSize: 15 }} />
+            </label>
+            <label>
+              <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-secondary)" }}>{t.availableWater}</div>
+              <input type="number" value={availableWater} onChange={(e) => setAvailableWater(Number(e.target.value))} style={{ width: "100%", padding: "10px 12px", marginTop: 6, borderRadius: 10, border: "1px solid var(--border-color)", background: "var(--bg-surface-solid)", color: "var(--text-primary)", fontSize: 15 }} />
+            </label>
+            <label>
+              <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-secondary)" }}>{t.minShareFloor}: {minSharePercent}%</div>
+              <input type="range" min={0} max={80} value={minSharePercent} onChange={(e) => setMinSharePercent(Number(e.target.value))} style={{ width: "100%", marginTop: 14, accentColor: "var(--accent)" }} />
+            </label>
+            <label>
+              <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-secondary)" }}>{t.criticalityWeight}: {criticalityWeight}</div>
+              <input type="range" step={0.1} min={0} max={1} value={criticalityWeight} onChange={(e) => setCriticalityWeight(Number(e.target.value))} style={{ width: "100%", marginTop: 14, accentColor: "var(--accent)" }} />
+            </label>
+            <label>
+              <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-secondary)" }}>{t.debtWeight}: {debtWeight}</div>
+              <input type="range" step={0.1} min={0} max={1} value={debtWeight} onChange={(e) => setDebtWeight(Number(e.target.value))} style={{ width: "100%", marginTop: 14, accentColor: "var(--accent)" }} />
+            </label>
+            <label style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 18, cursor: "pointer" }}>
+              <input type="checkbox" checked={smallFarmerBonus} onChange={(e) => setSmallFarmerBonus(e.target.checked)} style={{ width: 18, height: 18, accentColor: "var(--accent)" }} />
+              <span style={{ fontSize: 14, fontWeight: 600 }}>{t.smallFarmerBonus}</span>
+            </label>
+          </div>
+
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+            <button onClick={handleRunAllocation} disabled={loading} style={{ padding: "12px 22px", background: "var(--accent)", color: "#fff", border: "none", borderRadius: 999, cursor: "pointer", fontWeight: 700, fontSize: 15 }}>
+              {loading ? t.running : t.runAllocation}
+            </button>
+            <button onClick={handleRunSimulation} disabled={loading} style={{ padding: "12px 22px", background: "var(--secondary-btn)", color: "#fff", border: "none", borderRadius: 999, cursor: "pointer", fontWeight: 700, fontSize: 15 }}>
+              {t.runSimulation}
+            </button>
+          </div>
+        </div>
+
+        {statusMsg && (
+          <div className="glass-card" style={{ padding: "12px 18px", marginBottom: 20, background: "var(--accent-soft)", fontWeight: 600 }}>
+            {statusMsg}
+          </div>
+        )}
+
+        {/* Water Distribution Chart */}
+        {records.length > 0 && (
+          <div className="glass-card" style={{ padding: 24, marginBottom: 24 }}>
+            <h2 style={{ marginTop: 0 }}>{t.distributionTitle}</h2>
+            <div style={{ display: "flex", gap: 18, fontSize: 13, marginBottom: 16, flexWrap: "wrap" }}>
+              <span><span style={{ display: "inline-block", width: 12, height: 12, background: "#94a3b8", borderRadius: 3, marginRight: 6 }} />{t.demand}</span>
+              <span><span style={{ display: "inline-block", width: 12, height: 12, background: "#16a34a", borderRadius: 3, marginRight: 6 }} />{t.minShare}</span>
+              <span><span style={{ display: "inline-block", width: 12, height: 12, background: "#0284c7", borderRadius: 3, marginRight: 6 }} />{t.priorityShare}</span>
+            </div>
+            {records.map((r) => {
+              const demandW = (r.demand_litres / maxDemand) * 100;
+              const minW = (r.min_share_litres / maxDemand) * 100;
+              const prioW = (r.priority_share_litres / maxDemand) * 100;
+              return (
+                <div key={r.plot_id} style={{ marginBottom: 18 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, fontWeight: 700, marginBottom: 6 }}>
+                    <span>{r.farmer_name || `Farmer #${r.farmer_id}`} — {r.plot_name || `Plot #${r.plot_id}`}</span>
+                    <span>{r.allocated_litres.toLocaleString()} {t.litres} / {r.demand_litres.toLocaleString()} {t.litres} ({r.satisfaction_percent}%)</span>
+                  </div>
+                  <div style={{ position: "relative", height: 24, background: "var(--accent-soft)", borderRadius: 999, overflow: "hidden" }}>
+                    <div style={{ position: "absolute", width: `${demandW}%`, height: "100%", background: "rgba(148,163,184,0.45)" }} />
+                    <div style={{ position: "absolute", width: `${minW}%`, height: "100%", background: "#16a34a" }} />
+                    <div style={{ position: "absolute", left: `${minW}%`, width: `${prioW}%`, height: "100%", background: "#0284c7" }} />
+                  </div>
+                  <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 6 }}>{r.explanation}</div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* What-If Simulation */}
+        {scenarios.length > 0 && (
+          <div className="glass-card" style={{ padding: 24 }}>
+            <h2 style={{ marginTop: 0 }}>{t.simulationTitle}</h2>
+            <p style={{ fontSize: 14, color: "var(--text-secondary)", marginBottom: 18 }}>{t.simulationDesc}</p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 16 }}>
+              {scenarios.map((s) => (
+                <div key={s.available_water_litres} style={{ padding: 16, borderRadius: 16, border: "1px solid var(--border-color)", background: "var(--bg-surface-solid)" }}>
+                  <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 10 }}>
+                    {t.supply}: {s.available_water_litres.toLocaleString()} {t.litres}
+                  </div>
+                  <div style={{ fontSize: 13, marginBottom: 8 }}>
+                    <div style={{ fontWeight: 600, marginBottom: 4 }}>{t.criticalCrops}</div>
+                    <div>{t.equalSharing}: {s.equal_critical_satisfaction_percent}%</div>
+                    <div style={{ height: 8, background: "var(--accent-soft)", borderRadius: 999, margin: "4px 0 8px" }}>
+                      <div style={{ width: `${s.equal_critical_satisfaction_percent}%`, height: "100%", background: "#94a3b8", borderRadius: 999 }} />
+                    </div>
+                    <div>{t.jalsetu}: {s.jalsetu_critical_satisfaction_percent}%</div>
+                    <div style={{ height: 8, background: "var(--accent-soft)", borderRadius: 999, marginTop: 4 }}>
+                      <div style={{ width: `${s.jalsetu_critical_satisfaction_percent}%`, height: "100%", background: "#16a34a", borderRadius: 999 }} />
+                    </div>
+                  </div>
+                  <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 10 }}>
+                    {t.avgSatisfaction}: {s.equal_avg_satisfaction_percent}% vs {s.jalsetu_avg_satisfaction_percent}%
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Vote, Plus, Droplets, RefreshCw, ThumbsUp, ThumbsDown, Users, Sprout, CheckCircle2, AlertTriangle, Scale } from "lucide-react";
 import Navbar from "../components/Navbar";
+import { useLang } from "../i18n/useLang";
+import { PAGE_TEXT } from "../i18n/translations";
 import api from "../api/axios";
 import "../styles/person4.css";
 
@@ -24,6 +26,8 @@ interface Proposal {
 const emptyForm = { title: "", description: "", min_share_percent: "", criticality_weight: "", debt_weight: "" };
 
 export default function CommunityVoting() {
+  const lang = useLang();
+  const pt = PAGE_TEXT[lang];
   const [waterSourceId, setWaterSourceId] = useState(1);
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [loading, setLoading] = useState(false);
@@ -83,24 +87,24 @@ export default function CommunityVoting() {
       <main className="fm-page"><div className="fm-container">
         <div className="fm-page-heading">
           <div>
-            <div className="fm-eyebrow"><Sprout size={15} /> COMMUNITY DECISIONS</div>
-            <h1 className="fm-page-title">Better water sharing, together.</h1>
-            <p className="fm-page-subtitle">Discuss and vote on transparent water-sharing rules for your shared canal, well or water source.</p>
+            <div className="fm-eyebrow"><Sprout size={15} /> {pt.communityDecisionsBadge}</div>
+            <h1 className="fm-page-title">{pt.votingTitle}</h1>
+            <p className="fm-page-subtitle">{pt.votingSub}</p>
           </div>
-          <div className="fm-actions"><button className="fm-btn" onClick={() => setShowForm((v) => !v)}><Plus size={16} /> {showForm ? "Close proposal" : "Propose a rule"}</button></div>
+          <div className="fm-actions"><button className="fm-btn" onClick={() => setShowForm((v) => !v)}><Plus size={16} /> {showForm ? pt.closeProposal : pt.proposeRule}</button></div>
         </div>
 
         {message && <div className={`fm-alert ${messageType === "error" ? "error" : ""}`} role="status">{messageType === "error" ? <AlertTriangle size={17} /> : <CheckCircle2 size={17} />}{message}</div>}
 
         <section className="fm-stats">
-          <div className="fm-stat-card"><div className="fm-stat-icon"><Vote size={21} /></div><div><strong>{proposals.length}</strong><span>Community proposals</span></div></div>
-          <div className="fm-stat-card"><div className="fm-stat-icon"><Users size={21} /></div><div><strong>{totalVotes}</strong><span>Votes cast</span></div></div>
-          <div className="fm-stat-card"><div className="fm-stat-icon"><CheckCircle2 size={21} /></div><div><strong>{openCount}</strong><span>Open for voting · {passedCount} passed</span></div></div>
+          <div className="fm-stat-card"><div className="fm-stat-icon"><Vote size={21} /></div><div><strong>{proposals.length}</strong><span>{pt.communityProposals}</span></div></div>
+          <div className="fm-stat-card"><div className="fm-stat-icon"><Users size={21} /></div><div><strong>{totalVotes}</strong><span>{pt.votesCast}</span></div></div>
+          <div className="fm-stat-card"><div className="fm-stat-icon"><CheckCircle2 size={21} /></div><div><strong>{openCount}</strong><span>{pt.openForVoting} · {passedCount} passed</span></div></div>
         </section>
 
         <section className="fm-source-bar">
-          <div><div className="fm-eyebrow" style={{ marginBottom: 6 }}><Droplets size={14} /> WATER SOURCE</div><h2 className="fm-panel-title">Choose your community water source</h2><p className="fm-panel-description" style={{ margin: "4px 0 0" }}>Load proposals associated with a specific source.</p></div>
-          <div className="fm-actions"><label className="fm-field fm-source-input">Water source ID<input type="number" min="1" value={waterSourceId} onChange={(e) => setWaterSourceId(Number(e.target.value))} /></label><button className="fm-btn" onClick={loadProposals} disabled={loading}><RefreshCw size={15} /> {loading ? "Loading…" : "Load proposals"}</button></div>
+          <div><div className="fm-eyebrow" style={{ marginBottom: 6 }}><Droplets size={14} /> {pt.waterSourceBadge}</div><h2 className="fm-panel-title">{pt.chooseSource}</h2><p className="fm-panel-description" style={{ margin: "4px 0 0" }}>{pt.chooseSourceSub}</p></div>
+          <div className="fm-actions"><label className="fm-field fm-source-input">Water source ID<input type="number" min="1" value={waterSourceId} onChange={(e) => setWaterSourceId(Number(e.target.value))} /></label><button className="fm-btn" onClick={loadProposals} disabled={loading}><RefreshCw size={15} /> {loading ? "Loading…" : pt.loadProposals}</button></div>
         </section>
 
         {showForm && <form className="fm-panel" style={{ marginTop: 17 }} onSubmit={submitProposal}>
@@ -118,11 +122,11 @@ export default function CommunityVoting() {
         </form>}
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, margin: "28px 0 13px" }}>
-          <div><h2 className="fm-panel-title" style={{ fontSize: 20 }}>Community proposals</h2><p className="fm-panel-description" style={{ margin: "5px 0 0" }}>Review the ideas and make your voice count.</p></div>
-          <button className="fm-btn fm-btn-secondary" onClick={loadProposals} disabled={loading}><RefreshCw size={15} /> Refresh</button>
+          <div><h2 className="fm-panel-title" style={{ fontSize: 20 }}>{pt.communityProposalsHeading}</h2><p className="fm-panel-description" style={{ margin: "5px 0 0" }}>{pt.communityProposalsSub}</p></div>
+          <button className="fm-btn fm-btn-secondary" onClick={loadProposals} disabled={loading}><RefreshCw size={15} /> {pt.loadProposals}</button>
         </div>
 
-        {loading ? <div className="fm-empty"><div className="fm-empty-icon"><RefreshCw size={25} /></div><h3>Loading proposals</h3><p>Checking the latest community decisions…</p></div> : proposals.length === 0 ? <div className="fm-empty"><div className="fm-empty-icon"><Vote size={26} /></div><h3>No proposals for this water source yet</h3><p>Be the first to suggest a water-sharing rule. Your proposal will be visible to other farmers in this community.</p><button className="fm-btn" style={{ marginTop: 17 }} onClick={() => setShowForm(true)}><Plus size={15} /> Create first proposal</button></div> : (
+        {loading ? <div className="fm-empty"><div className="fm-empty-icon"><RefreshCw size={25} /></div><h3>Loading proposals</h3><p>Checking the latest community decisions…</p></div> : proposals.length === 0 ? <div className="fm-empty"><div className="fm-empty-icon"><Vote size={26} /></div><h3>{pt.noProposalsTitle}</h3><p>{pt.noProposalsSub}</p><button className="fm-btn" style={{ marginTop: 17 }} onClick={() => setShowForm(true)}><Plus size={15} /> {pt.createFirstProposal}</button></div> : (
           <div className="fm-proposal-list">{proposals.map((proposal) => {
             const votes = proposal.yes_votes + proposal.no_votes;
             const yesPercent = votes ? (proposal.yes_votes / votes) * 100 : 0;

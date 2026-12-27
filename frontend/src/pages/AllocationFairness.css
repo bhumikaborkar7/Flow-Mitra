@@ -1,0 +1,103 @@
+:root {
+  --bg-base: #f4f6f1;
+  --bg-surface: rgba(255, 255, 255, 0.82);
+  --bg-surface-solid: #ffffff;
+  --text-primary: #0f2419;
+  --text-secondary: #4a6355;
+  --border-color: rgba(20, 83, 45, 0.14);
+  --accent: #15803d;
+  --accent-hover: #166534;
+  --accent-soft: rgba(22, 163, 74, 0.12);
+  --secondary-btn: #0f172a;
+  --orb-1: rgba(34, 197, 94, 0.22);
+  --orb-2: rgba(14, 165, 233, 0.16);
+  --alloc-shadow: 0 12px 32px rgba(15, 36, 25, 0.08);
+}
+
+[data-theme="dark"] {
+  --bg-base: #07110c;
+  --bg-surface: rgba(15, 29, 22, 0.78);
+  --bg-surface-solid: #0f1d16;
+  --text-primary: #ecfdf5;
+  --text-secondary: #9cb8a8;
+  --border-color: rgba(52, 211, 153, 0.18);
+  --accent: #22c55e;
+  --accent-hover: #16a34a;
+  --accent-soft: rgba(34, 197, 94, 0.16);
+  --secondary-btn: #1e293b;
+  --orb-1: rgba(34, 197, 94, 0.18);
+  --orb-2: rgba(56, 189, 248, 0.14);
+  --alloc-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.alloc-page {
+  min-height: 100vh;
+  background-color: transparent;
+  color: var(--text-primary);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  transition: color 0.3s ease;
+  position: relative;
+  z-index: 0;
+}
+
+.alloc-page h1,
+.alloc-page h2,
+.alloc-page h3 {
+  font-family: 'Berkshire Swash', cursive;
+  letter-spacing: -0.02em;
+}
+
+.live-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background-image: url("/nature-bg.jpg");
+  background-size: cover;
+  background-position: center;
+  animation: kenBurns 28s ease-in-out infinite alternate;
+}
+
+.live-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(232, 240, 232, 0.52), rgba(214, 230, 218, 0.44));
+  transition: background 0.3s ease;
+}
+
+[data-theme="dark"] .live-bg::after {
+  background: rgba(7, 17, 12, 0.76);
+}
+
+.live-orb {
+  display: none;
+}
+
+@keyframes kenBurns {
+  0% {
+    transform: scale(1) translate(0, 0);
+  }
+  100% {
+    transform: scale(1.08) translate(-1%, -1%);
+  }
+}
+
+.glass-card {
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--alloc-shadow);
+  border-radius: 20px;
+}
+
+.pill-nav {
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--alloc-shadow);
+  border-radius: 9999px;
+}

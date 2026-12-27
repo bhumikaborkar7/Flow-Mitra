@@ -109,7 +109,7 @@ export default function App() {
         <Route
           path="/allocations"
           element={
-            <ProtectedRoute allow={["coordinator"]}>
+            <ProtectedRoute allow={["farmer", "coordinator"]}>
               <AllocationFairness />
             </ProtectedRoute>
           }
